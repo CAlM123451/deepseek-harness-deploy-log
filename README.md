@@ -144,42 +144,52 @@ pnpm dsh plugin list
 | 模型权重 | 2GB |
 | 总计 | 3-4GB |
 
-## 六、昇腾迁移计划
+## 六、昇腾部署实录
 
-### 6.1 迁移目标
+**🎉 已完成！** 我们已经在华为昇腾 910B2 上成功部署了 DeepSeek Harness + vLLM + Qwen3.6-27B。
 
-将 DeepSeek Harness 从 4090 迁移到昇腾 910B，实现：
-- 在昇腾上运行 DeepSeek Harness Web UI
-- 使用昇腾 NPU 加速模型推理
-- 验证插件机制在昇腾上的兼容性
+📖 **详细部署文档**：[ascend-deployment.md](./ascend-deployment.md)
 
-### 6.2 迁移步骤
+### 快速概览
 
-1. **环境准备**
-   - 安装 CANN（昇腾计算架构）
-   - 安装 MindSpore 或 PyTorch（昇腾版）
+**硬件环境**：
+- 华为昇腾 910B2 NPU × 8
+- 使用 4 卡张量并行（TP=4）
 
-2. **模型转换**
-   - 将 DeepSeek 模型转换为昇腾格式
-   - 参考：[MindSpore 模型转换指南](https://www.mindspore.cn/docs/zh-CN/master/index.html)
+**软件栈**：
+- vLLM Ascend（昇腾适配版）
+- DeepSeek Harness 0.1.4
+- Qwen3.6-27B 模型
 
-3. **插件适配**
-   - 检查插件是否依赖 CUDA
-   - 修改插件代码，使用昇腾 API
+**关键踩坑**：
+1. `DEEPSEEK_BASE_URL` 必须通过 `export` 设置，不能写在 `.env` 文件中
+2. vLLM 必须启用 `--enable-auto-tool-choice --tool-call-parser hermes`
+3. 上下文窗口需要从 8192 调整到 16384（DSH system prompt 占用约 8000 tokens）
 
-4. **性能优化**
-   - 使用昇腾 Profiling 工具分析性能瓶颈
-   - 优化内存占用和计算效率
+**性能数据**：
+- 模型加载时间：4-5 分钟
+- 首次推理延迟：~2s
+- 流式响应速度：~50 tokens/s
+- 内存占用：~60GB（4 卡 TP=4）
 
-### 6.3 预期挑战
+### 部署架构
 
-| 挑战 | 解决方案 |
-|---|---|
-| 模型转换兼容性 | 使用官方转换工具，必要时手动调整 |
-| 插件 CUDA 依赖 | 逐插件检查，替换为昇腾 API |
-| 性能下降 | 使用昇腾 Profiling 工具优化 |
+```
+┌─────────────────┐
+│  DSH Web UI     │ ← http://127.0.0.1:3080
+│  (Oh-DSH 0.1.4) │
+└────────┬────────┘
+         │
+         │ OpenAI Compatible API
+         │
+┌────────▼────────┐
+│  vLLM Ascend    │ ← http://127.0.0.1:8010
+│  Qwen3.6-27B    │
+│  NPU 4-7 (TP=4) │
+└─────────────────┘
+```
 
-## 七、总结
+## 七、昇腾迁移经验总结
 
 ### 7.1 4090 部署经验
 
