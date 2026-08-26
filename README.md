@@ -1,6 +1,6 @@
-# DeepSeek Harness 昇腾部署实录
+# DeepSeek Harness 部署探索
 
-> 记录在 NVIDIA RTX 4090 上部署 DeepSeek Harness 的完整过程，为未来昇腾 910B 部署做技术储备。
+> 记录 DeepSeek Harness 在不同硬件平台上的部署过程，从 NVIDIA GPU 到昇腾 NPU 的完整探索。
 
 ## 一、背景
 
